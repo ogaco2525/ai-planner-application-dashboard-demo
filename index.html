@@ -1,0 +1,1384 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AIプランナー案件化ダッシュボード</title>
+  <style>
+    :root {
+      --ink: #333333;
+      --muted: #697184;
+      --paper: #f1f2f4;
+      --panel: #ffffff;
+      --line: #dde1e8;
+      --navy: #252e4a;
+      --pink: #b86a7b;
+      --blue: #00b7c7;
+      --charcoal: #333333;
+      --teal: #00b7c7;
+      --coral: #b86a7b;
+      --amber: #d89b4f;
+      --sage: #7b9d8a;
+      --rose: #b86a7b;
+      --blue-soft: #e7f9fb;
+      --teal-soft: #e7f9fb;
+      --coral-soft: #f9edf0;
+      --amber-soft: #fff7e8;
+      --pink-soft: #f7e8ec;
+      --navy-soft: #eef0f6;
+      --shadow: 0 18px 42px rgba(37, 46, 74, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    input, select, button { font: inherit; }
+
+    .app {
+      width: min(1220px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 42px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 22px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 6px 11px;
+      border: 1px solid rgba(184, 106, 123, 0.28);
+      border-radius: 999px;
+      background: var(--pink-soft);
+      color: var(--pink);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .hero-copy {
+      display: grid;
+      align-content: center;
+      min-height: 178px;
+      border-left: 6px solid var(--pink);
+      padding: 18px 0 18px 18px;
+    }
+
+    h1 {
+      margin: 11px 0 8px;
+      color: var(--navy);
+      font-size: clamp(30px, 4.2vw, 52px);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 0;
+      max-width: 780px;
+      color: #4d5568;
+      font-size: 15px;
+      line-height: 1.75;
+    }
+
+    .lead-highlight {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      margin-top: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      color: #176b73;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .icon {
+      width: 20px;
+      height: 20px;
+      display: inline-block;
+      flex: 0 0 auto;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+
+    .icon.small {
+      width: 16px;
+      height: 16px;
+    }
+
+    .icon.large {
+      width: 28px;
+      height: 28px;
+    }
+
+    .target-panel {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(150px, 1fr));
+      gap: 10px;
+      min-width: min(100%, 520px);
+    }
+
+    .target-field {
+      display: grid;
+      gap: 5px;
+      border: 1px solid rgba(37, 46, 74, 0.12);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 12px;
+    }
+
+    .target-field label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .target-field input,
+    .target-field select {
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--navy);
+      padding: 0 10px;
+      font-weight: 750;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .goal-progress {
+      border: 1px solid rgba(37, 46, 74, 0.12);
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+    }
+
+    .goal-progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 850;
+      line-height: 1.45;
+    }
+
+    .goal-progress-note {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .metric.featured {
+      grid-column: span 2;
+      min-height: 160px;
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .metric.featured .metric-label,
+    .metric.featured .metric-note,
+    .metric.featured .metric-value span {
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .metric.featured .metric-value {
+      color: #fff;
+      font-size: clamp(38px, 5vw, 56px);
+      line-height: 0.96;
+    }
+
+    .metric.featured .metric-icon {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .tab-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 6px 0 16px;
+      padding: 6px;
+      border: 1px solid rgba(37, 46, 74, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .tab-button {
+      min-height: 42px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--navy);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 850;
+      cursor: pointer;
+    }
+
+    .tab-button:hover {
+      background: var(--blue-soft);
+    }
+
+    .tab-button[aria-selected="true"] {
+      background: var(--navy);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(37, 46, 74, 0.16);
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    .today-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 0.58fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .metric {
+      min-height: 112px;
+      border: 1px solid rgba(37, 46, 74, 0.12);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: grid;
+      align-content: space-between;
+      gap: 12px;
+    }
+
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .metric-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: var(--pink);
+      background: var(--pink-soft);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .metric-value {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      color: var(--navy);
+      font-size: 27px;
+      font-weight: 850;
+      line-height: 1;
+    }
+
+    .metric-value span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .metric-note {
+      color: #526070;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(320px, 0.7fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .section {
+      border: 1px solid rgba(37, 46, 74, 0.12);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.94);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--navy);
+      font-size: 19px;
+      line-height: 1.35;
+      letter-spacing: 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title .icon {
+      width: 28px;
+      height: 28px;
+      padding: 5px;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .caption {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .channel-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .price-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .price-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+      min-height: 128px;
+    }
+
+    .price-card strong {
+      color: var(--navy);
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .price-card span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+
+    .channel-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+      min-height: 255px;
+    }
+
+    .channel-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .title-with-icon {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .title-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: var(--navy);
+    }
+
+    .channel-title {
+      margin: 0;
+      color: var(--navy);
+      font-size: 16px;
+      font-weight: 850;
+      line-height: 1.4;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eef1f5;
+      color: #344054;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .pill.teal { background: var(--teal-soft); color: #12685f; }
+    .pill.coral { background: var(--coral-soft); color: #8f4251; }
+    .pill.amber { background: var(--amber-soft); color: #765613; }
+    .pill.blue { background: var(--navy-soft); color: var(--navy); }
+    .pill.rose { background: var(--pink-soft); color: #8f4251; }
+    .pill.sage { background: #eef6ea; color: #4f7447; }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mini {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fafbfc;
+      padding: 9px;
+      min-height: 72px;
+    }
+
+    .mini b {
+      display: block;
+      color: var(--navy);
+      font-size: 20px;
+      line-height: 1.15;
+    }
+
+    .mini span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      line-height: 1.35;
+    }
+
+    .action-line {
+      border-radius: 8px;
+      background: var(--pink-soft);
+      padding: 11px;
+      color: #843f4d;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.55;
+    }
+
+    .bar {
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #edf0f4;
+    }
+
+    .bar span {
+      display: block;
+      width: var(--w);
+      height: 100%;
+      border-radius: inherit;
+      background: var(--c);
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .stage {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 10px;
+      min-height: 112px;
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stage-label {
+      color: #344054;
+      font-size: 12px;
+      font-weight: 850;
+      line-height: 1.35;
+    }
+
+    .stage-value {
+      color: var(--navy);
+      font-size: 28px;
+      font-weight: 850;
+      line-height: 1;
+    }
+
+    .revenue-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .revenue-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+      min-height: 112px;
+      display: grid;
+      align-content: space-between;
+      gap: 12px;
+    }
+
+    .price-card .revenue-top,
+    .revenue-card .revenue-top,
+    .next-item .next-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .revenue-card strong {
+      color: var(--navy);
+      font-size: 24px;
+      line-height: 1.1;
+    }
+
+    .revenue-card span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      min-width: 900px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    th {
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .case-title {
+      color: var(--navy);
+      font-weight: 850;
+      min-width: 180px;
+    }
+
+    .next-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .next-item {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .next-title {
+      margin: 0;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 850;
+      line-height: 1.45;
+    }
+
+    .next-text {
+      margin: 0;
+      color: #526070;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+      text-align: right;
+    }
+
+    @media (max-width: 1100px) {
+      .topbar,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .target-panel,
+      .summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .today-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .channel-grid,
+      .price-grid,
+      .revenue-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        width: min(100% - 22px, 680px);
+        padding-top: 18px;
+      }
+
+      .lead-highlight {
+        align-items: flex-start;
+      }
+
+      .target-panel,
+      .summary-grid,
+      .pipeline {
+        grid-template-columns: 1fr;
+      }
+
+      .metric.featured {
+        grid-column: span 1;
+      }
+
+      .tab-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .tab-button {
+        justify-content: center;
+      }
+
+      .section {
+        padding: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M7 8h7.5a3.5 3.5 0 0 1 0 7H7"/><path d="M17 8l2-2"/><path d="M17 15l2 2"/></svg>
+          Real us / AI Planner
+        </div>
+        <h1>案件化ダッシュボード</h1>
+        <p class="lead">進捗シートの応募管理データをもとに、今いくらまで来ていて、目標まであといくら必要かを見える化します。</p>
+        <div class="lead-highlight">
+          <svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+          今日は、次に動く場所だけ見ればOKです。
+        </div>
+      </div>
+      <div class="target-panel" aria-label="目標設定">
+        <div class="target-field">
+          <label for="moneyGoal"><svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M8 11h.01"/><path d="M16 13h.01"/><path d="M12 9v6"/></svg>金額目標</label>
+          <input id="moneyGoal" type="number" min="0" step="10000" value="200000">
+        </div>
+        <div class="target-field">
+          <label for="unitPrice"><svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 4 6 8 6-8"/><path d="M12 12v8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>想定案件単価</label>
+          <input id="unitPrice" type="number" min="1" step="5000" value="50000">
+        </div>
+        <div class="target-field">
+          <label for="channelFocus"><svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>逆算チャネル</label>
+          <select id="channelFocus">
+            <option value="all">全部見る</option>
+            <option value="クラウドソーシング">クラウドソーシング</option>
+            <option value="リアルお声がけ">リアルお声がけ</option>
+            <option value="DM送付">DM送付</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tab-list" aria-label="ダッシュボードの表示切り替え">
+      <button class="tab-button" type="button" data-tab="todayPanel" aria-selected="true">
+        <svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        今日見る
+      </button>
+      <button class="tab-button" type="button" data-tab="reversePanel" aria-selected="false">
+        <svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
+        目標から逆算
+      </button>
+      <button class="tab-button" type="button" data-tab="flowPanel" aria-selected="false">
+        <svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15 9-2 5-5 2 2-5z"/></svg>
+        案件の流れ
+      </button>
+      <button class="tab-button" type="button" data-tab="dataPanel" aria-selected="false">
+        <svg class="icon small" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 10h16"/><path d="M9 5v14"/></svg>
+        応募リスト
+      </button>
+    </nav>
+
+    <section class="tab-panel" id="todayPanel">
+      <div class="today-grid">
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                今日見る数字
+              </h2>
+              <p class="caption">まず見るのは、金額の現在地です。</p>
+            </div>
+          </div>
+          <div class="summary-grid" id="summaryGrid"></div>
+          <div id="goalProgress"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">
+                <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h10l-1.5 4L16 12H6"/></svg>
+                次の一手
+              </h2>
+              <p class="caption">数字から見た、今日いちばん動きやすい場所です。</p>
+            </div>
+          </div>
+          <div class="next-list" id="nextList"></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="reversePanel" hidden>
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 4 6 8 6-8"/><path d="M12 12v8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+              単価別に見る必要案件数
+            </h2>
+            <p class="caption">金額目標まで、いくらの案件なら何件必要かを見ます。</p>
+          </div>
+        </div>
+        <div class="price-grid" id="priceScenarioGrid"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M22 12h-3"/><path d="M12 22v-3"/><path d="M2 12h3"/></svg>
+              必要案件数を行動数に変換
+            </h2>
+            <p class="caption">想定案件単価から必要な案件数を出し、ベース受注率で行動数に変換します。</p>
+          </div>
+        </div>
+        <div class="channel-grid" id="channelGrid"></div>
+      </section>
+    </section>
+
+    <section class="tab-panel" id="flowPanel" hidden>
+      <div class="layout">
+        <div>
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">
+                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m15 9-2 5-5 2 2-5z"/></svg>
+                  案件化の現在地
+                </h2>
+                <p class="caption">応募・相談・受注・失注を分けて見ます。</p>
+              </div>
+            </div>
+            <div class="pipeline" id="pipeline"></div>
+          </section>
+        </div>
+        <aside>
+          <section class="section">
+            <div class="section-header">
+              <div>
+                <h2 class="section-title">
+                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 4 6 8 6-8"/><path d="M12 12v8"/><path d="M8 13h8"/><path d="M8 17h8"/></svg>
+                  収益の見える化
+                </h2>
+                <p class="caption">確定売上と相談中の見込みを分けます。</p>
+              </div>
+            </div>
+            <div class="revenue-grid" id="revenueGrid"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="dataPanel" hidden>
+      <section class="section">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M4 10h16"/><path d="M9 5v14"/></svg>
+              応募管理データ
+            </h2>
+            <p class="caption">進捗シートの応募管理タブから生成したサンプルです。</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>No.</th>
+                <th>案件名</th>
+                <th>経路</th>
+                <th>カテゴリ</th>
+                <th>ステータス</th>
+                <th>アプローチ数</th>
+                <th>報酬額</th>
+                <th>案件化メモ</th>
+              </tr>
+            </thead>
+            <tbody id="caseRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <p class="footer" id="footerSource">Source: sample data / 応募管理タブ想定</p>
+  </main>
+
+  <script>
+    const channelBase = {
+      "クラウドソーシング": { neededPerDeal: 30, tone: "blue", color: "#252E4A", icon: "monitor" },
+      "リアルお声がけ": { neededPerDeal: 10, tone: "teal", color: "#00B7C7", icon: "message" },
+      "DM送付": { neededPerDeal: 1000, tone: "coral", color: "#B86A7B", icon: "send" }
+    };
+    const APPS_SCRIPT_URL = "";
+    const priceScenarios = [30000, 50000, 80000, 100000];
+
+    function icon(name, extra = "") {
+      const paths = {
+        activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+        chat: '<path d="M4 5h16v11H8l-4 4z"/>',
+        clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/>',
+        trophy: '<path d="M8 4h8v4a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 3"/><path d="M16 6h3a3 3 0 0 1-3 3"/><path d="M12 12v5"/><path d="M9 20h6"/><path d="M10 17h4"/>',
+        wallet: '<path d="M4 7h16v11H4z"/><path d="M16 12h4"/><path d="M7 7V5h10v2"/>',
+        sparkle: '<path d="M12 3l1.7 5.1L19 10l-5.3 1.9L12 17l-1.7-5.1L5 10l5.3-1.9z"/>',
+        monitor: '<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M9 20h6"/><path d="M12 16v4"/>',
+        message: '<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8"/><path d="M8 12h5"/>',
+        send: '<path d="M4 12l16-7-7 16-2-7z"/><path d="M11 14l9-9"/>',
+        target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M22 12h-3"/><path d="M12 22v-3"/><path d="M2 12h3"/>',
+        check: '<path d="M20 6L9 17l-5-5"/>',
+        x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+        table: '<path d="M4 5h16v14H4z"/><path d="M4 10h16"/><path d="M9 5v14"/>',
+        compass: '<circle cx="12" cy="12" r="8"/><path d="m15 9-2 5-5 2 2-5z"/>',
+        flag: '<path d="M6 21V4"/><path d="M6 4h10l-1.5 4L16 12H6"/>',
+        yen: '<path d="m6 4 6 8 6-8"/><path d="M12 12v8"/><path d="M8 13h8"/><path d="M8 17h8"/>'
+      };
+      return `<svg class="icon ${extra}" aria-hidden="true" viewBox="0 0 24 24">${paths[name] || paths.sparkle}</svg>`;
+    }
+
+    const sampleRows = [
+      [1,"バナー制作5枚セット","クラウドソーシング","資料作成","受注",1,30000,"受注率目安 30件に1件"],
+      [2,"Instagram投稿テンプレ作成","クラウドソーシング","SNS運用","相談中",1,40000,"相談中は見込みとして扱う"],
+      [3,"Googleフォーム回答整理","クラウドソーシング","バックオフィス","応募済み",1,0,"応募済みは返事待ちに含める"],
+      [4,"Canvaチラシ修正","クラウドソーシング","デザイン","応募済み",1,0,"応募文の反応を見る"],
+      [5,"ブログ構成案作成","クラウドソーシング","ライティング","失注",1,0,"失注も学びとして残す"],
+      [6,"Notionページ整理","クラウドソーシング","Notion構築","応募済み",1,0,"バックオフィス系の提案練習"],
+      [7,"オンライン講座資料スライド化","クラウドソーシング","資料作成","相談中",1,60000,"相談から提案へ進める"],
+      [8,"問い合わせ返信テンプレ作成","クラウドソーシング","バックオフィス","連絡なし",1,0,"連絡なしも返事待ち扱い"],
+      [9,"LINE配信用文章作成","クラウドソーシング","ライティング","応募済み",1,0,"小さめ案件の応募例"],
+      [10,"店舗メニュー表リニューアル","クラウドソーシング","デザイン","失注",1,0,"金額のすり合わせが課題"],
+      [11,"営業リスト整理","クラウドソーシング","バックオフィス","連絡なし",1,0,"単純作業の自動化例"],
+      [12,"セミナー告知LP下書き","クラウドソーシング","LP制作","応募済み",1,0,"成果物を見せやすい案件"],
+      [13,"Instagramプロフィール改善","クラウドソーシング","SNS運用","連絡なし",1,0,"応募数に含める"],
+      [14,"PDF資料の要約と整形","クラウドソーシング","資料作成","応募済み",1,0,"AIで時短しやすい案件"],
+      [15,"予約導線の改善メモ作成","クラウドソーシング","導線設計","連絡なし",1,0,"導線設計の練習"],
+      [16,"YouTube台本の構成整理","クラウドソーシング","台本作成","応募済み",1,0,"講座資料にも転用しやすい"],
+      [17,"Excel集計表の見直し","クラウドソーシング","スプレッドシート","失注",1,0,"条件確認の大切さ"],
+      [18,"講座アンケート分析","クラウドソーシング","分析","相談中",1,50000,"相談中の見込み"],
+      [19,"商品紹介リール構成案","クラウドソーシング","SNS運用","連絡なし",1,0,"SNS系の応募例"],
+      [20,"FAQページ作成","クラウドソーシング","Notion構築","連絡なし",1,0,"応募数に含める"],
+      [21,"教室チラシA4作成","クラウドソーシング","デザイン","応募済み",1,0,"ポートフォリオと相性が良い"],
+      [22,"事例紹介記事の下書き","クラウドソーシング","ライティング","連絡なし",1,0,"返事待ちとして見る"],
+      [23,"月次レポート作成","クラウドソーシング","レポート","応募済み",1,0,"ダッシュボードへの接続例"],
+      [24,"Notionテンプレ販売ページ","クラウドソーシング","LP制作","連絡なし",1,0,"LP実績として使える"],
+      [25,"採用ページの文章改善","クラウドソーシング","ライティング","失注",1,0,"振り返り材料"],
+      [26,"Googleカレンダー連携相談","クラウドソーシング","自動化","連絡なし",1,0,"Week6と相性が良い"],
+      [27,"ショップカード文面作成","クラウドソーシング","デザイン","応募済み",1,0,"小さく応募できる案件"],
+      [28,"受講生管理表の改善","クラウドソーシング","スプレッドシート","連絡なし",1,0,"このダッシュボードの題材に近い"],
+      [29,"SNS投稿ネタ出し表","クラウドソーシング","SNS運用","連絡なし",1,0,"数を積む練習"],
+      [30,"ミニ診断ツール制作","クラウドソーシング","診断ツール","連絡なし",1,0,"診断ツール実績につながる"],
+      [31,"地元カフェ メニュー表リニューアル","リアルお声がけ","デザイン","納品完了",1,80000,"目安 10件に1件"],
+      [32,"整体院 LINE予約導線相談","リアルお声がけ","導線設計","相談中",1,60000,"相談化しやすい相手"],
+      [33,"ママ向け教室 体験会チラシ","リアルお声がけ","デザイン","相談中",1,40000,"見せる成果物があると話しやすい"],
+      [34,"知人サロン Instagram整理","リアルお声がけ","SNS運用","応募済み",1,0,"軽い声かけ"],
+      [35,"地域イベント 告知ページ","リアルお声がけ","LP制作","応募済み",1,0,"リアル経由の候補"],
+      [36,"美容室 口コミ返信テンプレ","リアルお声がけ","MEO","連絡なし",1,0,"店舗系の入口"],
+      [37,"ハンドメイド作家 商品説明改善","リアルお声がけ","ライティング","失注",1,0,"失注理由を残す"],
+      [38,"学習塾 体験申込フォーム改善","リアルお声がけ","フォーム改善","応募済み",1,0,"相談に進む可能性あり"],
+      [39,"ヨガ教室 LINE配信整理","リアルお声がけ","LINE配信","連絡なし",1,0,"次回声かけ候補"],
+      [40,"写真館 七五三LP下書き","リアルお声がけ","LP制作","応募済み",1,0,"10件声かけのサンプル"],
+      [41,"Instagram DM送付キャンペーン001","DM送付","DM送付","受注",100,50000,"10行で1000件送付のサンプル"],
+      [42,"Instagram DM送付キャンペーン002","DM送付","DM送付","相談中",100,30000,"相談化数として見る"],
+      [43,"Instagram DM送付キャンペーン003","DM送付","DM送付","応募済み",100,0,"応募済み扱い"],
+      [44,"Instagram DM送付キャンペーン004","DM送付","DM送付","応募済み",100,0,"数をこなす指標"],
+      [45,"Instagram DM送付キャンペーン005","DM送付","DM送付","連絡なし",100,0,"返信なしも母数に入れる"],
+      [46,"Instagram DM送付キャンペーン006","DM送付","DM送付","連絡なし",100,0,"送付数が見えるようにする"],
+      [47,"Instagram DM送付キャンペーン007","DM送付","DM送付","応募済み",100,0,"DMは行数ではなく送付数で見る"],
+      [48,"Instagram DM送付キャンペーン008","DM送付","DM送付","失注",100,0,"失注も反応として残す"],
+      [49,"Instagram DM送付キャンペーン009","DM送付","DM送付","連絡なし",100,0,"送付数の積み上げ"],
+      [50,"Instagram DM送付キャンペーン010","DM送付","DM送付","応募済み",100,0,"合計1000件のサンプル"]
+    ].map(([no,title,channel,category,status,actions,revenue,memo]) => ({ no,title,channel,category,status,actions,revenue,memo }));
+    let rows = [...sampleRows];
+
+    const yen = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY", maximumFractionDigits: 0 });
+    const num = new Intl.NumberFormat("ja-JP");
+    const wonStatuses = new Set(["受注", "納品完了"]);
+    const waitingStatuses = new Set(["応募済み", "連絡なし"]);
+    const statusTone = {
+      "応募済み": "blue",
+      "相談中": "teal",
+      "受注": "rose",
+      "納品完了": "sage",
+      "失注": "amber",
+      "連絡なし": "coral"
+    };
+
+    function getTargets() {
+      return {
+        moneyGoal: Number(document.getElementById("moneyGoal").value || 0),
+        unitPrice: Math.max(1, Number(document.getElementById("unitPrice").value || 1)),
+        focus: document.getElementById("channelFocus").value
+      };
+    }
+
+    function summarize() {
+      const totalActions = rows.reduce((sum, row) => sum + row.actions, 0);
+      const totalRows = rows.length;
+      const consultation = rows.filter(row => row.status === "相談中").length;
+      const waiting = rows.filter(row => waitingStatuses.has(row.status)).length;
+      const won = rows.filter(row => wonStatuses.has(row.status)).length;
+      const lost = rows.filter(row => row.status === "失注").length;
+      const revenue = rows.filter(row => wonStatuses.has(row.status)).reduce((sum, row) => sum + row.revenue, 0);
+      const pipeline = rows.filter(row => row.status === "相談中").reduce((sum, row) => sum + row.revenue, 0);
+      return { totalActions, totalRows, consultation, waiting, won, lost, revenue, pipeline };
+    }
+
+    function channelStats(channel) {
+      const items = rows.filter(row => row.channel === channel);
+      const actions = items.reduce((sum, row) => sum + row.actions, 0);
+      const won = items.filter(row => wonStatuses.has(row.status)).length;
+      const consultation = items.filter(row => row.status === "相談中").length;
+      const waiting = items.filter(row => waitingStatuses.has(row.status)).length;
+      const revenue = items.filter(row => wonStatuses.has(row.status)).reduce((sum, row) => sum + row.revenue, 0);
+      return { items, actions, won, consultation, waiting, revenue };
+    }
+
+    function renderSummary() {
+      const s = summarize();
+      const { moneyGoal, unitPrice } = getTargets();
+      const remainingMoney = Math.max(0, moneyGoal - s.revenue);
+      const remainingDeals = Math.ceil(remainingMoney / unitPrice);
+      const progress = moneyGoal > 0 ? Math.min(100, Math.round((s.revenue / moneyGoal) * 100)) : 0;
+      const cards = [
+        ["wallet", "今の売上", yen.format(s.revenue), "", "受注・納品完了のみ", "featured"],
+        ["target", "金額目標", yen.format(moneyGoal), "", "まずここに向かいます", ""],
+        ["flag", "あと必要", yen.format(remainingMoney), "", `${progress}% まで来ています`, ""],
+        ["yen", "単価換算", `あと ${num.format(remainingDeals)}件`, "", `単価${yen.format(unitPrice)}の場合`, ""]
+      ];
+
+      document.getElementById("summaryGrid").innerHTML = cards.map(([iconName, label, value, unit, note, className]) => `
+        <article class="metric ${className}">
+          <div class="metric-head">
+            <div class="metric-label">${label}</div>
+            <div class="metric-icon">${icon(iconName, "small")}</div>
+          </div>
+          <div>
+            <div class="metric-value">${value}<span>${unit}</span></div>
+            <div class="metric-note">${note}</div>
+          </div>
+        </article>
+      `).join("");
+
+      document.getElementById("goalProgress").innerHTML = `
+        <div class="goal-progress">
+          <div class="goal-progress-top">
+            <span>金額目標までの進み具合</span>
+            <span>${progress}%</span>
+          </div>
+          <div class="bar" aria-hidden="true"><span style="--w:${progress}%;--c:#B86A7B;"></span></div>
+          <p class="goal-progress-note">今の売上 ${yen.format(s.revenue)} / 目標 ${yen.format(moneyGoal)}。相談中の見込みは ${yen.format(s.pipeline)} です。</p>
+        </div>
+      `;
+    }
+
+    function renderPriceScenarios() {
+      const s = summarize();
+      const { moneyGoal, unitPrice } = getTargets();
+      const remainingMoney = Math.max(0, moneyGoal - s.revenue);
+      const scenarios = Array.from(new Set([...priceScenarios, unitPrice])).sort((a, b) => a - b);
+
+      document.getElementById("priceScenarioGrid").innerHTML = scenarios.map(price => {
+        const totalDeals = moneyGoal > 0 ? Math.ceil(moneyGoal / price) : 0;
+        const remainingDeals = remainingMoney > 0 ? Math.ceil(remainingMoney / price) : 0;
+        const isSelected = price === unitPrice;
+        return `
+          <article class="price-card">
+            <div class="revenue-top">
+              <span>${yen.format(price)}の案件</span>
+              ${isSelected ? '<span class="pill rose">選択中</span>' : icon("yen", "small")}
+            </div>
+            <strong>あと ${num.format(remainingDeals)} 件</strong>
+            <span>目標全体では ${num.format(totalDeals)} 件。今の不足分は ${yen.format(remainingMoney)} です。</span>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderChannels() {
+      const { moneyGoal, unitPrice, focus } = getTargets();
+      const s = summarize();
+      const remainingMoney = Math.max(0, moneyGoal - s.revenue);
+      const remainingDeals = remainingMoney > 0 ? Math.ceil(remainingMoney / unitPrice) : 0;
+      const channels = Object.keys(channelBase).filter(channel => focus === "all" || focus === channel);
+
+      document.getElementById("channelGrid").innerHTML = channels.map(channel => {
+        const base = channelBase[channel];
+        const stats = channelStats(channel);
+        const requiredActions = remainingDeals * base.neededPerDeal;
+        const progress = Math.min(100, Math.round((stats.actions / Math.max(base.neededPerDeal, 1)) * 100));
+        const currentRate = stats.actions > 0 ? `${((stats.won / stats.actions) * 100).toFixed(1)}%` : "0.0%";
+        return `
+          <article class="channel-card">
+            <div class="channel-top">
+              <div class="title-with-icon">
+                <span class="title-icon" style="background:${base.color};">${icon(base.icon, "small")}</span>
+                <h3 class="channel-title">${channel}</h3>
+              </div>
+              <span class="pill ${base.tone}">${base.neededPerDeal.toLocaleString("ja-JP")}件に1件</span>
+            </div>
+            <div class="mini-stats">
+              <div class="mini"><b>${num.format(stats.actions)}</b><span>今の実施数</span></div>
+              <div class="mini"><b>${num.format(stats.won)}</b><span>獲得案件</span></div>
+              <div class="mini"><b>${num.format(remainingDeals)}</b><span>必要な案件数</span></div>
+              <div class="mini"><b>${num.format(requiredActions)}</b><span>追加行動の目安</span></div>
+            </div>
+            <div class="action-line">単価${yen.format(unitPrice)}ならあと ${num.format(remainingDeals)} 件。${channel}では ${num.format(requiredActions)} 件の行動が目安です。</div>
+            <div>
+              <div class="metric-note">現在の獲得率 ${currentRate}</div>
+              <div class="bar" aria-hidden="true"><span style="--w:${progress}%;--c:${base.color};"></span></div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderPipeline() {
+      const s = summarize();
+      const stages = [
+        ["応募済み", rows.filter(row => row.status === "応募済み").length],
+        ["連絡なし", rows.filter(row => row.status === "連絡なし").length],
+        ["相談中", s.consultation],
+        ["受注", rows.filter(row => row.status === "受注").length],
+        ["納品完了", rows.filter(row => row.status === "納品完了").length],
+        ["失注", s.lost]
+      ];
+      const max = Math.max(...stages.map(([, value]) => value), 1);
+      document.getElementById("pipeline").innerHTML = stages.map(([label, value]) => {
+        const width = Math.max(8, Math.round((value / max) * 100));
+        const stageIcon = label === "受注" || label === "納品完了" ? "check" : label === "失注" ? "x" : label === "相談中" ? "chat" : "clock";
+        return `
+          <article class="stage">
+            <div class="stage-top">
+              <div class="stage-label">${label}</div>
+              ${icon(stageIcon, "small")}
+            </div>
+            <div class="stage-value">${num.format(value)}</div>
+            <div class="bar" aria-hidden="true"><span style="--w:${width}%;--c:#00B7C7;"></span></div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderRevenue() {
+      const s = summarize();
+      const { moneyGoal, unitPrice } = getTargets();
+      const remainingMoney = Math.max(0, moneyGoal - s.revenue);
+      const remainingDeals = remainingMoney > 0 ? Math.ceil(remainingMoney / unitPrice) : 0;
+      const cards = [
+        ["yen", "実売上", yen.format(s.revenue), "受注・納品完了のみ"],
+        ["sparkle", "相談中の見込み", yen.format(s.pipeline), "確定前の候補"],
+        ["target", "不足分", yen.format(remainingMoney), `単価${yen.format(unitPrice)}ならあと ${num.format(remainingDeals)} 件`]
+      ];
+      document.getElementById("revenueGrid").innerHTML = cards.map(([iconName, label, value, note]) => `
+        <article class="revenue-card">
+          <div class="revenue-top">
+            <span>${label}</span>
+            ${icon(iconName, "small")}
+          </div>
+          <strong>${value}</strong>
+          <span>${note}</span>
+        </article>
+      `).join("");
+    }
+
+    function renderNext() {
+      const { moneyGoal, unitPrice } = getTargets();
+      const s = summarize();
+      const remainingMoney = Math.max(0, moneyGoal - s.revenue);
+      const remainingDeals = remainingMoney > 0 ? Math.ceil(remainingMoney / unitPrice) : 0;
+      if (remainingMoney === 0) {
+        document.getElementById("nextList").innerHTML = `
+          <article class="next-item">
+            <div class="next-top">
+              <span class="pill sage">目標達成中</span>
+              ${icon("check", "small")}
+            </div>
+            <p class="next-title">今は相談中の案件を進めるタイミングです</p>
+            <p class="next-text">新しい行動数を増やす前に、相談中の相手へ次の確認や提案を進めると、案件化しやすくなります。</p>
+          </article>
+        `;
+        return;
+      }
+      const suggestions = Object.keys(channelBase).map(channel => {
+        const base = channelBase[channel];
+        const stats = channelStats(channel);
+        return {
+          title: channel,
+          needed: remainingDeals * base.neededPerDeal,
+          text: `${yen.format(unitPrice)}の案件であと${remainingDeals}件を狙うなら、追加行動の目安は${num.format(remainingDeals * base.neededPerDeal)}件です。今の実施数は${num.format(stats.actions)}件。`
+        };
+      });
+      suggestions.sort((a, b) => a.needed - b.needed);
+      const top = suggestions[0];
+      document.getElementById("nextList").innerHTML = `
+        <article class="next-item">
+          <div class="next-top">
+            <span class="pill sage">まず ${num.format(top.needed)}件</span>
+            ${icon("compass", "small")}
+          </div>
+          <p class="next-title">${top.title}から進める</p>
+          <p class="next-text">${top.text} 他の経路も比べたいときは「目標から逆算」タブで確認できます。</p>
+        </article>
+      `;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[char]));
+    }
+
+    function renderRows() {
+      document.getElementById("caseRows").innerHTML = rows.length ? rows.map(row => `
+        <tr>
+          <td>${row.no}</td>
+          <td class="case-title">${escapeHtml(row.title)}</td>
+          <td>${escapeHtml(row.channel)}</td>
+          <td>${escapeHtml(row.category)}</td>
+          <td><span class="pill ${statusTone[row.status] || ""}">${escapeHtml(row.status)}</span></td>
+          <td>${num.format(row.actions)}</td>
+          <td>${row.revenue ? yen.format(row.revenue) : "-"}</td>
+          <td>${escapeHtml(row.memo)}</td>
+        </tr>
+      `).join("") : '<tr><td colspan="8">表示できる応募データがまだありません。</td></tr>';
+    }
+
+    function render() {
+      renderSummary();
+      renderPriceScenarios();
+      renderChannels();
+      renderPipeline();
+      renderRevenue();
+      renderNext();
+      renderRows();
+    }
+
+    function setupTabs() {
+      const buttons = document.querySelectorAll(".tab-button");
+      const panels = document.querySelectorAll(".tab-panel");
+      buttons.forEach(button => {
+        button.addEventListener("click", () => {
+          buttons.forEach(item => item.setAttribute("aria-selected", "false"));
+          panels.forEach(panel => panel.hidden = true);
+          button.setAttribute("aria-selected", "true");
+          document.getElementById(button.dataset.tab).hidden = false;
+        });
+      });
+    }
+
+    function parseAmount(value) {
+      if (typeof value === "number") return value;
+      return Number(String(value || "").replace(/[^\d.-]/g, "")) || 0;
+    }
+
+    function normalizeRemoteRows(payload) {
+      const sourceRows = Array.isArray(payload) ? payload : payload.rows;
+      if (!Array.isArray(sourceRows)) return [];
+
+      return sourceRows.map((row, index) => ({
+        no: Number(row.no || row["No."] || row["No"] || index + 1),
+        title: String(row.title || row["案件名"] || "").trim(),
+        channel: String(row.channel || row["応募経路"] || "クラウドソーシング").trim() || "クラウドソーシング",
+        category: String(row.category || row["カテゴリ"] || "").trim(),
+        status: String(row.status || row["ステータス"] || "応募済み").trim(),
+        actions: Number(row.actions || row["アプローチ数"] || 1) || 1,
+        revenue: parseAmount(row.revenue || row["報酬額"]),
+        memo: String(row.memo || row["案件化メモ"] || row["その他/感想"] || "").trim()
+      })).filter(row => row.title);
+    }
+
+    function setSourceStatus(message) {
+      const footer = document.getElementById("footerSource");
+      footer.textContent = message;
+    }
+
+    function loadJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const callbackName = `__aiPlannerDashboard_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        const separator = url.includes("?") ? "&" : "?";
+        const script = document.createElement("script");
+        const timer = window.setTimeout(() => {
+          cleanup();
+          reject(new Error("読み込みがタイムアウトしました。"));
+        }, 12000);
+
+        function cleanup() {
+          window.clearTimeout(timer);
+          delete window[callbackName];
+          script.remove();
+        }
+
+        window[callbackName] = data => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("Apps Script URLからデータを取得できませんでした。"));
+        };
+        script.src = `${url}${separator}callback=${callbackName}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function loadSheetData(url) {
+      const trimmedUrl = String(url || "").trim();
+      if (!trimmedUrl) return;
+
+      setSourceStatus("Google Sheetsから最新データを読み込んでいます...");
+      try {
+        const payload = await loadJsonp(trimmedUrl);
+        const nextRows = normalizeRemoteRows(payload);
+        if (!nextRows.length) throw new Error("応募管理タブのデータを読み込めませんでした。");
+        rows = nextRows;
+        render();
+        const updatedAt = payload && payload.updatedAt ? ` / 更新: ${payload.updatedAt}` : "";
+        setSourceStatus(`Source: Google Sheets / 応募管理タブ ${rows.length}件を表示中${updatedAt}`);
+      } catch (error) {
+        rows = [...sampleRows];
+        render();
+        setSourceStatus(`${error.message} サンプルデータに戻しています。`);
+      }
+    }
+
+    function setupDataSource() {
+      if (APPS_SCRIPT_URL) {
+        loadSheetData(APPS_SCRIPT_URL);
+      } else {
+        setSourceStatus("Source: sample data / 応募管理タブ想定");
+      }
+    }
+
+    document.getElementById("moneyGoal").addEventListener("input", render);
+    document.getElementById("unitPrice").addEventListener("input", render);
+    document.getElementById("channelFocus").addEventListener("change", render);
+    setupTabs();
+    render();
+    setupDataSource();
+  </script>
+</body>
+</html>
